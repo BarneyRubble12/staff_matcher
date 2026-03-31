@@ -1,0 +1,72 @@
+[
+  {
+    "id": "opp-001",
+    "title": "Senior Cloud Architect",
+    "description": "Leading cloud migration project for Fortune 500 financial services client. Need experienced architect with strong AWS background and Python automation skills.",
+    "required_skills": ["Python", "AWS", "Docker", "Kubernetes", "Terraform"],
+    "required_certifications": ["AWS Certified Solutions Architect"],
+    "required_seniority": "Senior",
+    "region": "Northeast",
+    "start_date": "2026-05-01",
+    "urgency": "High",
+    "headcount": 1,
+    "client_name": "Global Finance Corp",
+    "industry": "Financial Services"
+  },
+  {
+    "id": "opp-002",
+    "title": "Data Science Lead",
+    "description": "Building predictive analytics platform for healthcare provider. Requires expertise in machine learning, NLP, and big data technologies.",
+    "required_skills": ["Python", "Machine Learning", "NLP", "Apache Spark", "SQL"],
+    "required_certifications": [],
+    "required_seniority": "Principal",
+    "region": "West",
+    "start_date": "2026-06-15",
+    "urgency": "Medium",
+    "headcount": 1,
+    "client_name": "HealthCare Plus",
+    "industry": "Healthcare"
+  },
+  {
+    "id": "opp-003",
+    "title": "Full Stack Developer",
+    "description": "Modernizing legacy web application for retail client. Need full stack developer with React and Node.js experience.",
+    "required_skills": ["JavaScript", "React", "Node.js", "TypeScript", "PostgreSQL"],
+    "required_certifications": [],
+    "required_seniority": "Mid-level",
+    "region": "Midwest",
+    "start_date": "2026-04-15",
+    "urgency": "High",
+    "headcount": 2,
+    "client_name": "Retail Innovations Inc",
+    "industry": "Retail"
+  },
+  {
+    "id": "opp-004",
+    "title": "DevOps Engineer",
+    "description": "Implementing CI/CD pipeline and infrastructure automation for tech startup. Strong Kubernetes and cloud experience required.",
+    "required_skills": ["Kubernetes", "Docker", "AWS", "Terraform", "Python"],
+    "required_certifications": ["CKA"],
+    "required_seniority": "Senior",
+    "region": "West",
+    "start_date": "2026-05-15",
+    "urgency": "High",
+    "headcount": 1,
+    "client_name": "TechStart Ventures",
+    "industry": "Technology"
+  },
+  {
+    "id": "opp-005",
+    "title": "AI/ML Engineer",
+    "description": "Developing computer vision models for manufacturing quality control. Need deep learning expertise with production deployment experience.",
+    "required_skills": ["Python", "TensorFlow", "PyTorch", "Computer Vision", "MLOps"],
+    "required_certifications": [],
+    "required_seniority": "Senior",
+    "region": "Southeast",
+    "start_date": "2026-07-01",
+    "urgency": "Medium",
+    "headcount": 1,
+    "client_name": "Manufacturing Solutions Ltd",
+    "industry": "Manufacturing"
+  }
+]

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "cons-001",
+    "name": "Sarah Chen",
+    "email": "sarah.chen@consulting.com",
+    "skills": ["Python", "AWS", "Docker", "Kubernetes", "Terraform", "CI/CD"],
+    "certifications": ["AWS Certified Solutions Architect", "CKA"],
+    "seniority": "Senior",
+    "bio": "Cloud architect with 8 years of experience designing and implementing large-scale AWS infrastructure. Specialized in containerization and infrastructure as code.",
+    "project_history": [
+      "Led cloud migration for Fortune 100 bank",
+      "Designed multi-region Kubernetes platform for e-commerce company",
+      "Implemented automated CI/CD pipelines for financial services client"
+    ],
+    "industries": ["Financial Services", "E-commerce", "Technology"],
+    "years_experience": 8
+  },
+  {
+    "id": "cons-002",
+    "name": "Michael Rodriguez",
+    "email": "michael.rodriguez@consulting.com",
+    "skills": ["Python", "Machine Learning", "NLP", "Apache Spark", "TensorFlow", "SQL"],
+    "certifications": ["Google Cloud Professional ML Engineer"],
+    "seniority": "Principal",
+    "bio": "Data science leader with 12 years of experience building production ML systems. Expert in NLP and big data analytics.",
+    "project_history": [
+      "Built recommendation engine for streaming platform",
+      "Developed NLP-based customer sentiment analysis system",
+      "Led data science team for healthcare analytics project"
+    ],
+    "industries": ["Healthcare", "Media", "Retail"],
+    "years_experience": 12
+  },
+  {
+    "id": "cons-003",
+    "name": "Emily Watson",
+    "email": "emily.watson@consulting.com",
+    "skills": ["JavaScript", "React", "Node.js", "TypeScript", "PostgreSQL", "MongoDB"],
+    "certifications": [],
+    "seniority": "Mid-level",
+    "bio": "Full stack developer with 5 years of experience building modern web applications. Strong focus on React and Node.js ecosystems.",
+    "project_history": [
+      "Developed customer portal for insurance company",
+      "Built real-time analytics dashboard for logistics firm",
+      "Modernized legacy application for retail client"
+    ],
+    "industries": ["Insurance", "Logistics", "Retail"],
+    "years_experience": 5
+  },
+  {
+    "id": "cons-004",
+    "name": "David Kim",
+    "email": "david.kim@consulting.com",
+    "skills": ["Kubernetes", "Docker", "AWS", "Terraform", "Python", "Jenkins"],
+    "certifications": ["CKA", "AWS Certified DevOps Engineer"],
+    "seniority": "Senior",
+    "bio": "DevOps engineer with 9 years of experience automating infrastructure and deployment pipelines. Kubernetes and cloud infrastructure specialist.",
+    "project_history": [
+      "Implemented zero-downtime deployment system for SaaS company",
+      "Migrated monolith to microservices on Kubernetes",
+      "Built multi-cloud infrastructure for enterprise client"
+    ],
+    "industries": ["Technology", "SaaS", "Enterprise Software"],
+    "years_experience": 9
+  },
+  {
+    "id": "cons-005",
+    "name": "Jennifer Lee",
+    "email": "jennifer.lee@consulting.com",
+    "skills": ["Python", "TensorFlow", "PyTorch", "Computer Vision", "MLOps", "AWS"],
+    "certifications": ["TensorFlow Developer Certificate"],
+    "seniority": "Senior",
+    "bio": "AI/ML engineer specializing in computer vision and deep learning. 7 years of experience deploying production ML models.",
+    "project_history": [
+      "Developed object detection system for autonomous vehicles",
+      "Built quality control CV models for manufacturing",
+      "Implemented facial recognition for security application"
+    ],
+    "industries": ["Automotive", "Manufacturing", "Security"],
+    "years_experience": 7
+  },
+  {
+    "id": "cons-006",
+    "name": "Robert Taylor",
+    "email": "robert.taylor@consulting.com",
+    "skills": ["Java", "Spring Boot", "Microservices", "PostgreSQL", "Redis"],
+    "certifications": ["Oracle Certified Professional"],
+    "seniority": "Senior",
+    "bio": "Backend engineer with 10 years of Java enterprise development. Expert in microservices architecture and distributed systems.",
+    "project_history": [
+      "Designed payment processing system for fintech startup",
+      "Built order management platform for e-commerce company",
+      "Migrated monolith to microservices for retail chain"
+    ],
+    "industries": ["Financial Services", "E-commerce", "Retail"],
+    "years_experience": 10
+  },
+  {
+    "id": "cons-007",
+    "name": "Amanda Foster",
+    "email": "amanda.foster@consulting.com",
+    "skills": ["Python", "AWS", "Data Engineering", "Apache Spark", "Airflow", "SQL"],
+    "certifications": ["AWS Certified Data Analytics"],
+    "seniority": "Mid-level",
+    "bio": "Data engineer with 6 years of experience building scalable data pipelines. Specialized in AWS data services and Spark.",
+    "project_history": [
+      "Built real-time data pipeline for IoT platform",
+      "Designed data warehouse for analytics team",
+      "Implemented ETL processes for healthcare data"
+    ],
+    "industries": ["Technology", "Healthcare", "IoT"],
+    "years_experience": 6
+  },
+  {
+    "id": "cons-008",
+    "name": "James Wilson",
+    "email": "james.wilson@consulting.com",
+    "skills": ["JavaScript", "React", "Vue.js", "CSS", "HTML", "Webpack"],
+    "certifications": [],
+    "seniority": "Junior",
+    "bio": "Frontend developer with 2 years of experience building responsive web applications. Passionate about UI/UX and modern JavaScript frameworks.",
+    "project_history": [
+      "Developed marketing website for startup",
+      "Built admin dashboard for SaaS product",
+      "Created component library for design system"
+    ],
+    "industries": ["Technology", "SaaS", "Marketing"],
+    "years_experience": 2
+  },
+  {
+    "id": "cons-009",
+    "name": "Lisa Anderson",
+    "email": "lisa.anderson@consulting.com",
+    "skills": ["Python", "Django", "PostgreSQL", "Redis", "Celery", "Docker"],
+    "certifications": [],
+    "seniority": "Mid-level",
+    "bio": "Backend Python developer with 5 years of experience building web applications. Strong Django and database expertise.",
+    "project_history": [
+      "Built API platform for mobile app",
+      "Developed content management system for media company",
+      "Created booking system for hospitality client"
+    ],
+    "industries": ["Media", "Hospitality", "Mobile"],
+    "years_experience": 5
+  },
+  {
+    "id": "cons-010",
+    "name": "Thomas Martinez",
+    "email": "thomas.martinez@consulting.com",
+    "skills": ["Python", "Machine Learning", "Scikit-learn", "Pandas", "SQL", "Tableau"],
+    "certifications": [],
+    "seniority": "Mid-level",
+    "bio": "Data scientist with 4 years of experience in predictive modeling and analytics. Strong statistical background and business acumen.",
+    "project_history": [
+      "Built churn prediction model for telecom company",
+      "Developed pricing optimization algorithm for retail",
+      "Created customer segmentation for marketing team"
+    ],
+    "industries": ["Telecommunications", "Retail", "Marketing"],
+    "years_experience": 4
+  }
+]

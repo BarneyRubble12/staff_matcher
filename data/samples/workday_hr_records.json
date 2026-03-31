@@ -1,0 +1,92 @@
+[
+  {
+    "id": "cons-001",
+    "availability_status": "Available",
+    "available_date": null,
+    "current_assignment": null,
+    "region": "Northeast",
+    "billing_tier": "Senior Architect",
+    "certifications": ["AWS Certified Solutions Architect", "CKA"]
+  },
+  {
+    "id": "cons-002",
+    "availability_status": "Available Soon",
+    "available_date": "2026-05-01",
+    "current_assignment": "Healthcare Analytics Project",
+    "region": "West",
+    "billing_tier": "Principal Consultant",
+    "certifications": ["Google Cloud Professional ML Engineer"]
+  },
+  {
+    "id": "cons-003",
+    "availability_status": "Available",
+    "available_date": null,
+    "current_assignment": null,
+    "region": "Midwest",
+    "billing_tier": "Mid-level Developer",
+    "certifications": []
+  },
+  {
+    "id": "cons-004",
+    "availability_status": "On Assignment",
+    "available_date": "2026-06-01",
+    "current_assignment": "Multi-cloud Infrastructure Project",
+    "region": "West",
+    "billing_tier": "Senior Engineer",
+    "certifications": ["CKA", "AWS Certified DevOps Engineer"]
+  },
+  {
+    "id": "cons-005",
+    "availability_status": "Available",
+    "available_date": null,
+    "current_assignment": null,
+    "region": "Southeast",
+    "billing_tier": "Senior Engineer",
+    "certifications": ["TensorFlow Developer Certificate"]
+  },
+  {
+    "id": "cons-006",
+    "availability_status": "On Assignment",
+    "available_date": "2026-07-15",
+    "current_assignment": "Payment Processing System",
+    "region": "Northeast",
+    "billing_tier": "Senior Engineer",
+    "certifications": ["Oracle Certified Professional"]
+  },
+  {
+    "id": "cons-007",
+    "availability_status": "Available Soon",
+    "available_date": "2026-04-20",
+    "current_assignment": "Data Pipeline Migration",
+    "region": "West",
+    "billing_tier": "Mid-level Engineer",
+    "certifications": ["AWS Certified Data Analytics"]
+  },
+  {
+    "id": "cons-008",
+    "availability_status": "Available",
+    "available_date": null,
+    "current_assignment": null,
+    "region": "Northeast",
+    "billing_tier": "Junior Developer",
+    "certifications": []
+  },
+  {
+    "id": "cons-009",
+    "availability_status": "Notice Period",
+    "available_date": "2026-05-15",
+    "current_assignment": "Content Management System",
+    "region": "West",
+    "billing_tier": "Mid-level Developer",
+    "certifications": []
+  },
+  {
+    "id": "cons-010",
+    "availability_status": "On Leave",
+    "available_date": "2026-06-01",
+    "current_assignment": null,
+    "region": "Midwest",
+    "billing_tier": "Mid-level Analyst",
+    "certifications": []
+  }
+]

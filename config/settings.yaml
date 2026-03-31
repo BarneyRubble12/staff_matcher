@@ -1,0 +1,95 @@
+# Staffing Matcher Configuration
+
+scoring:
+  weights:
+    skill_match: 0.40
+    seniority: 0.20
+    cert_match: 0.15
+    availability: 0.10
+    semantic: 0.15
+  
+  thresholds:
+    min_skill_match: 0.3
+    min_cert_match: 0.0
+    availability_window_days: 14
+
+llm:
+  provider: anthropic
+  model: claude-haiku-4-5-20251001
+  temperature: 0.1
+  max_tokens: 500
+  api_key_env_var: ANTHROPIC_API_KEY
+
+data_sources:
+  crm_file: data/samples/crm_opportunities.json
+  engage_file: data/samples/engage_consultant_profiles.json
+  workday_file: data/samples/workday_hr_records.json
+
+alias_map:
+  "Amazon Web Services":
+    - AWS
+    - aws
+    - Amazon Cloud
+  "Natural Language Processing":
+    - NLP
+    - nlp
+    - Text Analytics
+    - Natural Language Understanding
+  "Apache Spark":
+    - Spark
+    - PySpark
+    - spark
+  "Machine Learning":
+    - ML
+    - ml
+    - Predictive Modeling
+  "Artificial Intelligence":
+    - AI
+    - ai
+  "Python":
+    - python
+    - Python3
+  "JavaScript":
+    - JS
+    - js
+    - javascript
+  "TypeScript":
+    - TS
+    - ts
+    - typescript
+  "React":
+    - ReactJS
+    - react
+  "Node.js":
+    - Node
+    - NodeJS
+    - node
+  "Docker":
+    - docker
+    - Containerization
+  "Kubernetes":
+    - K8s
+    - k8s
+    - kubernetes
+  "Amazon S3":
+    - S3
+    - s3
+  "Amazon EC2":
+    - EC2
+    - ec2
+  "Google Cloud Platform":
+    - GCP
+    - gcp
+    - Google Cloud
+  "Microsoft Azure":
+    - Azure
+    - azure
+  "Continuous Integration":
+    - CI
+    - ci
+  "Continuous Deployment":
+    - CD
+    - cd
+  "DevOps":
+    - devops
+    - Dev Ops
