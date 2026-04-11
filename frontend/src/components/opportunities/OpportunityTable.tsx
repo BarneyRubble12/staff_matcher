@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { FileSearch } from 'lucide-react'
 import type { Opportunity, SortDirection, SortField } from '../../types'
 import { sortOpportunities, getDefaultSortedOpportunities } from '../../utils/sorting'
@@ -18,6 +18,8 @@ export function OpportunityTable({
 }: OpportunityTableProps) {
   const [sortField, setSortField] = useState<SortField | null>(null)
   const [sortDirection, setSortDirection] = useState<SortDirection | null>(null)
+  const [focusedIndex, setFocusedIndex] = useState<number>(-1)
+  const rowRefs = useRef<Map<number, HTMLTableRowElement>>(new Map())
 
   const handleSort = (field: SortField, direction: SortDirection | null) => {
     setSortField(field)
@@ -28,6 +30,48 @@ export function OpportunityTable({
     sortField && sortDirection
       ? sortOpportunities(opportunities, sortField, sortDirection)
       : getDefaultSortedOpportunities(opportunities)
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (sortedOpportunities.length === 0) return
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setFocusedIndex((prev) => {
+          const next = prev < sortedOpportunities.length - 1 ? prev + 1 : prev
+          const rowElement = rowRefs.current.get(next)
+          if (rowElement) {
+            rowElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+          }
+          return next
+        })
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setFocusedIndex((prev) => {
+          const next = prev > 0 ? prev - 1 : prev
+          const rowElement = rowRefs.current.get(next)
+          if (rowElement) {
+            rowElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+          }
+          return next
+        })
+      } else if (e.key === 'Enter' && focusedIndex >= 0) {
+        e.preventDefault()
+        onSelectOpportunity(sortedOpportunities[focusedIndex].id)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [sortedOpportunities, focusedIndex, onSelectOpportunity])
+
+  const setRowRef = (index: number, element: HTMLTableRowElement | null) => {
+    if (element) {
+      rowRefs.current.set(index, element)
+    } else {
+      rowRefs.current.delete(index)
+    }
+  }
 
   if (opportunities.length === 0) {
     return (
@@ -121,11 +165,13 @@ export function OpportunityTable({
           </tr>
         </thead>
         <tbody>
-          {sortedOpportunities.map((opp) => (
+          {sortedOpportunities.map((opp, index) => (
             <OpportunityRow
               key={opp.id}
+              ref={(el) => setRowRef(index, el)}
               opportunity={opp}
               isSelected={opp.id === selectedId}
+              isFocused={index === focusedIndex}
               onClick={() => onSelectOpportunity(opp.id)}
             />
           ))}
