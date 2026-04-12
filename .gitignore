@@ -9,6 +9,7 @@ backend/**/__pycache__/
 # Frontend (for when it is added)
 frontend/node_modules/
 frontend/dist/
+frontend/.vite/
 frontend/.env.development.local
 frontend/.env.production.local
 
