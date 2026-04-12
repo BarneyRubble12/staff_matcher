@@ -19,7 +19,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 # Clone repository
 git clone <repository-url>
-cd staffing_matcher
+cd staffing_matcher/backend
 
 # Install dependencies
 uv sync

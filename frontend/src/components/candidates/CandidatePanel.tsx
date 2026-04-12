@@ -1,0 +1,128 @@
+import { useEffect } from 'react'
+import {
+  Drawer,
+  Stack,
+  Group,
+  ActionIcon,
+  Text,
+  Title,
+  Divider,
+  Badge,
+  Skeleton,
+  Center,
+} from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
+import { IconArrowLeft, IconUserOff } from '@tabler/icons-react'
+import { useCandidateMatch } from '../../hooks/useCandidateMatch'
+import { CandidateCard } from './CandidateCard'
+import type { Opportunity } from '../../types'
+
+interface CandidatePanelProps {
+  opportunity: Opportunity | null
+  onClose: () => void
+}
+
+export function CandidatePanel({ opportunity, onClose }: CandidatePanelProps) {
+  const isMobile = useMediaQuery('(max-width: 768px)')
+  const { data: matchResponse, isLoading } = useCandidateMatch(opportunity?.id || null)
+
+  // Handle Escape key
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && opportunity) {
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [opportunity, onClose])
+
+  const matches = matchResponse?.matches || []
+  const sortedMatches = [...matches].sort((a, b) => b.final_score - a.final_score)
+
+  return (
+    <Drawer
+      opened={!!opportunity}
+      onClose={onClose}
+      position="right"
+      size={440}
+      withOverlay={isMobile}
+      withCloseButton={false}
+      lockScroll={false}
+      styles={{
+        body: {
+          padding: 0,
+          height: '100%',
+        },
+        content: {
+          background: 'var(--navbar-bg)',
+          borderLeft: '1px solid var(--navbar-border)',
+        },
+      }}
+    >
+      {opportunity && (
+        <Stack gap={0} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+          {/* Header - Fixed */}
+          <Stack gap="sm" p="md" pb="lg" style={{ flexShrink: 0 }}>
+            <Group gap="xs">
+              <ActionIcon variant="subtle" onClick={onClose}>
+                <IconArrowLeft size={18} />
+              </ActionIcon>
+              <Text size="sm" fw={500}>
+                Back
+              </Text>
+            </Group>
+
+            <div>
+              <Title order={3} mb={4}>
+                {opportunity.title}
+              </Title>
+              <Text size="sm" c="dimmed">
+                {opportunity.client_name || 'N/A'} · {opportunity.region}
+              </Text>
+            </div>
+
+            {opportunity.headcount > 1 && (
+              <Badge color="gray" variant="outline" size="sm">
+                Needs {opportunity.headcount}
+              </Badge>
+            )}
+
+            <Divider />
+
+            <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 1 }}>
+              {isLoading
+                ? 'Loading candidates...'
+                : `${matches.length} candidate${matches.length !== 1 ? 's' : ''} matched`}
+            </Text>
+          </Stack>
+
+          {/* Candidates List - Scrollable */}
+          <div style={{ flex: 1, overflowY: 'auto', padding: '0 1rem 1rem 1rem' }}>
+            <Stack gap="sm">
+              {isLoading ? (
+                <>
+                  <Skeleton height={160} radius="lg" />
+                  <Skeleton height={160} radius="lg" />
+                  <Skeleton height={160} radius="lg" />
+                </>
+              ) : matches.length === 0 ? (
+                <Center py="xl">
+                  <Stack align="center" gap="md">
+                    <IconUserOff size={40} opacity={0.5} />
+                    <Text c="dimmed">No candidates matched this opportunity</Text>
+                  </Stack>
+                </Center>
+              ) : (
+                sortedMatches.map((match) => (
+                  <CandidateCard key={match.consultant_id} match={match} />
+                ))
+              )}
+            </Stack>
+          </div>
+        </Stack>
+      )}
+    </Drawer>
+  )
+}

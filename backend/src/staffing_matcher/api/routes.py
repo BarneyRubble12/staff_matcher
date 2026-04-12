@@ -18,7 +18,7 @@ from staffing_matcher.api.dependencies import (
     get_workday_connector,
 )
 from staffing_matcher.connectors.json_file import JsonFileConnector
-from staffing_matcher.core.models import MatchResponse
+from staffing_matcher.core.models import MatchResponse, Opportunity
 from staffing_matcher.core.settings import Settings
 from staffing_matcher.normaliser.consultant_normaliser import ConsultantNormaliser
 from staffing_matcher.normaliser.hr_normaliser import HrNormaliser
@@ -27,6 +27,36 @@ from staffing_matcher.normaliser.opportunity_normaliser import OpportunityNormal
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1", tags=["matching"])
+
+
+@router.get("/opportunities", response_model=list[Opportunity])
+async def list_opportunities(
+    crm_connector: JsonFileConnector = Depends(get_crm_connector),
+    opp_normaliser: OpportunityNormaliser = Depends(get_opportunity_normaliser),
+) -> list[Opportunity]:
+    """
+    List all opportunities.
+
+    Args:
+        crm_connector: CRM data connector
+        opp_normaliser: Opportunity normaliser
+
+    Returns:
+        List of Opportunity objects
+
+    Raises:
+        HTTPException: If errors occur during loading
+    """
+    logger.info("Listing all opportunities")
+
+    try:
+        raw_opportunities = crm_connector.load()
+        opportunities = opp_normaliser.normalise_batch(raw_opportunities)
+        logger.info(f"Loaded {len(opportunities)} opportunities")
+        return opportunities
+    except Exception as e:
+        logger.error(f"Error listing opportunities: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}") from e
 
 
 @router.get("/match/all", response_model=list[MatchResponse])

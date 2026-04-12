@@ -1,20 +1,60 @@
 # Staffing Matcher
 
-AI-powered consultant-to-opportunity matching system using LangGraph and Claude.
+AI-powered consultant-to-opportunity matching system for the sourcing team.
+
+## Repository structure
+
+```
+staffing_matcher/
+├── backend/     Python 3.12 · FastAPI · LangGraph · Anthropic Claude
+├── frontend/    React 18 · TypeScript · Vite · Tailwind CSS (coming soon)
+└── .windsurf/   Windsurf IDE configuration (rules, skills, workflows)
+```
+
+## Workspaces
+
+### Backend (`backend/`)
+Python 3.12 · FastAPI · LangGraph · Anthropic Claude
+
+```bash
+cd backend
+uv sync
+uv run uvicorn src.staffing_matcher.api.main:app --reload --port 8000
+```
+
+### Frontend (`frontend/`)
+React 18 · TypeScript · Vite · Tailwind CSS
+
+```bash
+cd frontend
+npm install
+npm run dev   # http://localhost:5173
+```
+
+### Running both together
+Start the backend first (port 8000), then the frontend dev server (port 5173).
+The Vite proxy in `frontend/vite.config.ts` forwards `/api` requests to the
+backend automatically — no CORS configuration changes needed.
+
+## Development
+
+Start the backend before the frontend. The frontend Vite dev server proxies API requests to the backend automatically.
+
+---
 
 ## Overview
 
 Staffing Matcher is an intelligent system that matches consultants to project opportunities by combining deterministic scoring with LLM-based semantic analysis. The system integrates data from multiple sources (CRM, Engage, Workday) and provides ranked match recommendations through a REST API.
 
-**Status:** MVP Complete - Fully functional with 70 passing tests and 73% code coverage The output is a scored, explainable candidate list per opportunity with per-dimension breakdowns and natural language rationales.
+**Status:** MVP Complete - Fully functional with 84 passing tests and 79% code coverage. The output is a scored, explainable candidate list per opportunity with per-dimension breakdowns and natural language rationales.
 
 ## Architecture
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for comprehensive architecture documentation.
+See [`backend/docs/ARCHITECTURE.md`](backend/docs/ARCHITECTURE.md) for comprehensive architecture documentation.
 
 ## Matching Process
 
-See [`docs/MATCHING_PROCESS.md`](docs/MATCHING_PROCESS.md) for detailed documentation on how the matching algorithm works, including:
+See [`backend/docs/MATCHING_PROCESS.md`](backend/docs/MATCHING_PROCESS.md) for detailed documentation on how the matching algorithm works, including:
 - Complete pipeline flow with all 5 nodes
 - Detailed scoring algorithms with justifications
 - Implementation details and code examples
@@ -22,6 +62,8 @@ See [`docs/MATCHING_PROCESS.md`](docs/MATCHING_PROCESS.md) for detailed document
 - Real-world matching examples
 
 ## Tech Stack
+
+### Backend
 
 - **Runtime**: Python 3.12
 - **API Framework**: FastAPI + Pydantic v2
@@ -31,11 +73,14 @@ See [`docs/MATCHING_PROCESS.md`](docs/MATCHING_PROCESS.md) for detailed document
 - **Linting**: ruff
 - **Package Management**: uv
 
-## Project Structure
+### Frontend
+
+Coming soon.
+
+## Backend Structure
 
 ```
-staffing_matcher/
-├── .windsurf/          # Windsurf IDE config (rules, skills, workflows)
+backend/
 ├── config/             # settings.yaml, alias_map
 ├── data/samples/       # Sample JSON files for MVP
 ├── docs/               # Architecture documentation
@@ -51,7 +96,7 @@ staffing_matcher/
 └── tests/              # Unit, integration, and BDD tests
 ```
 
-## Setup
+## Backend Setup
 
 ### Prerequisites
 
@@ -64,7 +109,7 @@ staffing_matcher/
 1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd staffing_matcher
+cd staffing_matcher/backend
 ```
 
 2. Install dependencies with uv:
@@ -84,7 +129,7 @@ uv run pytest --version
 
 ## Configuration
 
-Configuration is managed through `config/settings.yaml`:
+Configuration is managed through `backend/config/settings.yaml`:
 
 - **Scoring weights**: Adjust weights for skill_match, seniority, cert_match, availability, semantic
 - **Thresholds**: Set minimum thresholds for matching
@@ -98,7 +143,7 @@ This project follows a BDD/TDD approach. See `.windsurf/workflows/new_feature.md
 
 ### Adding a New Feature
 
-1. **Write BDD Feature:** Create `.feature` file in `tests/features/`
+1. **Write BDD Feature:** Create `.feature` file in `backend/tests/features/`
 2. **Implement Step Definitions:** Write test steps
 3. **Run Tests (Red):** Verify tests fail
 4. **Implement Feature:** Write minimal code to pass
@@ -106,13 +151,13 @@ This project follows a BDD/TDD approach. See `.windsurf/workflows/new_feature.md
 6. **Refactor:** Clean up code while keeping tests green
 7. **Update Documentation:** README, architecture docs
 
-### Code Quality
-
 ### Running Tests
 
-```bash
+**All commands must be run from the `backend/` directory:**
 
 ```bash
+cd backend
+
 # Run all tests with coverage
 uv run pytest tests/ --cov=src/staffing_matcher --cov-report=html
 
@@ -134,21 +179,25 @@ open htmlcov/index.html
 
 ### Test Structure
 
-- **Unit Tests (65 tests):** Test individual components in isolation
-  - Normaliser module: 27 tests
-  - Tools module: 38 tests
-- **Integration Tests (5 tests):** Test end-to-end pipeline
+- **Unit Tests:** Test individual components in isolation
+  - Normaliser module
+  - Tools module
+  - API middleware
+  - Core utilities
+- **Integration Tests:** Test end-to-end pipeline
   - Complete matching workflow
   - Availability filtering
   - Skill matching logic
   - Gap reporting
   - Result limiting
 
-**Current Status:** 70/70 tests passing, 73% coverage
+**Current Status:** 84/84 tests passing, 79% coverage
 
 ### Linting and Formatting
 
 ```bash
+cd backend
+
 # Check code style
 uv run ruff check .
 
@@ -162,6 +211,7 @@ uv run ruff format .
 ### Type Checking
 
 ```bash
+cd backend
 uv run mypy src/
 ```
 
@@ -169,19 +219,21 @@ uv run mypy src/
 
 ### Start the API Server
 
+**Run from the `backend/` directory:**
+
 ```bash
+cd backend
+
 # Development mode with auto-reload
-uv run uvicorn staffing_matcher.api.main:app --reload --port 8000
+uv run uvicorn src.staffing_matcher.api.main:app --reload --port 8000
 
 # Production mode
-uv run uvicorn staffing_matcher.api.main:app --host 0.0.0.0 --port 8000
-  -H "Content-Type: application/json" \
-  -d '{"max_results": 5}'
+uv run uvicorn src.staffing_matcher.api.main:app --host 0.0.0.0 --port 8000
 ```
 
 ## Sample Data
 
-The `data/samples/` directory contains three JSON files for MVP development:
+The `backend/data/samples/` directory contains three JSON files for MVP development:
 
 - `crm_opportunities.json` - 5 sample opportunities
 - `engage_consultant_profiles.json` - 10 sample consultant profiles

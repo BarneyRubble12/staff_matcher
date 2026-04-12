@@ -34,7 +34,7 @@ class SemanticScorer:
         self.llm_client = llm_client
 
         if prompts_dir is None:
-            prompts_dir = Path(__file__).parent.parent.parent.parent / "prompts"
+            prompts_dir = Path(__file__).parent.parent.parent / "prompts"
         else:
             prompts_dir = Path(prompts_dir)
 

@@ -207,3 +207,21 @@ Windsurf must:
 4. Offer compliant alternatives
 
 These rules are non-negotiable and apply to all code changes in this project.
+
+## Frontend rules
+
+- All frontend code lives exclusively under `frontend/` — never place
+  React/TypeScript files inside `backend/`
+- Use `npm` for frontend dependencies — never `uv` or `pip` inside `frontend/`
+- No direct `fetch()` calls in components — all HTTP calls go through
+  `frontend/src/api/client.ts`
+- No hardcoded backend URLs in component files — always use
+  `import.meta.env.VITE_API_BASE_URL` via the API client
+- TypeScript strict mode is enabled — no `any` types without an inline comment
+  explaining why
+- All async data fetching uses TanStack Query — never `useEffect` + `useState`
+  for data fetching
+- shadcn/ui components go in `frontend/src/components/ui/` — do not mix them
+  with feature components in `opportunities/` or `candidates/`
+- Use CSS variables (`var(--accent)`) not hardcoded hex values in component
+  styles — the design token is the source of truth
