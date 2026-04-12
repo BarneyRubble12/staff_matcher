@@ -1,112 +1,128 @@
-import { ArrowLeft, UserX } from 'lucide-react'
-import type { Opportunity } from '../../types'
+import { useEffect } from 'react'
+import {
+  Drawer,
+  Stack,
+  Group,
+  ActionIcon,
+  Text,
+  Title,
+  Divider,
+  Badge,
+  Skeleton,
+  Center,
+} from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
+import { IconArrowLeft, IconUserOff } from '@tabler/icons-react'
 import { useCandidateMatch } from '../../hooks/useCandidateMatch'
 import { CandidateCard } from './CandidateCard'
+import type { Opportunity } from '../../types'
 
 interface CandidatePanelProps {
-  opportunity: Opportunity
+  opportunity: Opportunity | null
   onClose: () => void
 }
 
 export function CandidatePanel({ opportunity, onClose }: CandidatePanelProps) {
-  const { candidates, isLoading, isError } = useCandidateMatch(opportunity.id)
+  const isMobile = useMediaQuery('(max-width: 768px)')
+  const { data: matchResponse, isLoading } = useCandidateMatch(opportunity?.id || null)
+
+  // Handle Escape key
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && opportunity) {
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [opportunity, onClose])
+
+  const matches = matchResponse?.matches || []
+  const sortedMatches = [...matches].sort((a, b) => b.final_score - a.final_score)
 
   return (
-    <div
-      className="overflow-y-auto flex-shrink-0"
-      style={{
-        width: '480px',
-        height: 'calc(100vh - 56px)',
-        backgroundColor: 'var(--surface)',
-        borderLeft: '1px solid var(--border)',
-        animation: 'slideIn 200ms ease-out',
+    <Drawer
+      opened={!!opportunity}
+      onClose={onClose}
+      position="right"
+      size={440}
+      withOverlay={isMobile}
+      withCloseButton={false}
+      lockScroll={false}
+      styles={{
+        body: {
+          padding: 0,
+          height: '100%',
+        },
+        content: {
+          background: 'var(--navbar-bg)',
+          borderLeft: '1px solid var(--navbar-border)',
+        },
       }}
     >
-      <style>
-        {`
-          @keyframes slideIn {
-            from {
-              transform: translateX(100%);
-            }
-            to {
-              transform: translateX(0);
-            }
-          }
-        `}
-      </style>
+      {opportunity && (
+        <Stack gap={0} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+          {/* Header - Fixed */}
+          <Stack gap="sm" p="md" pb="lg" style={{ flexShrink: 0 }}>
+            <Group gap="xs">
+              <ActionIcon variant="subtle" onClick={onClose}>
+                <IconArrowLeft size={18} />
+              </ActionIcon>
+              <Text size="sm" fw={500}>
+                Back
+              </Text>
+            </Group>
 
-      <div className="p-6">
-        <button
-          onClick={onClose}
-          className="flex items-center gap-2 mb-4 text-sm hover:opacity-70 transition-opacity"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          <ArrowLeft size={16} />
-          Back
-        </button>
+            <div>
+              <Title order={3} mb={4}>
+                {opportunity.title}
+              </Title>
+              <Text size="sm" c="dimmed">
+                {opportunity.client_name || 'N/A'} · {opportunity.region}
+              </Text>
+            </div>
 
-        <h2 className="text-xl font-semibold mb-1" style={{ letterSpacing: '-0.02em' }}>
-          {opportunity.title}
-        </h2>
-        <p className="text-sm mb-2" style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
-          {opportunity.client_name || 'Unknown Client'} · {opportunity.region}
-        </p>
-        {opportunity.headcount > 1 && (
-          <span
-            className="inline-block px-2 py-0.5 rounded-full text-xs mb-4"
-            style={{ backgroundColor: '#F3F4F6', color: '#6B7280' }}
-          >
-            Needs {opportunity.headcount}
-          </span>
-        )}
+            {opportunity.headcount > 1 && (
+              <Badge color="gray" variant="outline" size="sm">
+                Needs {opportunity.headcount}
+              </Badge>
+            )}
 
-        <div className="mt-6 mb-4">
-          <p
-            className="text-xs uppercase tracking-wide"
-            style={{ color: 'var(--text-secondary)', fontSize: '12px' }}
-          >
-            {isLoading ? 'Loading candidates...' : `${candidates.length} candidates matched`}
-          </p>
-        </div>
+            <Divider />
 
-        {isLoading && (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div
-                key={i}
-                className="p-4 rounded-lg animate-pulse"
-                style={{ backgroundColor: '#F5F5F5', height: '200px' }}
-              />
-            ))}
+            <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 1 }}>
+              {isLoading
+                ? 'Loading candidates...'
+                : `${matches.length} candidate${matches.length !== 1 ? 's' : ''} matched`}
+            </Text>
+          </Stack>
+
+          {/* Candidates List - Scrollable */}
+          <div style={{ flex: 1, overflowY: 'auto', padding: '0 1rem 1rem 1rem' }}>
+            <Stack gap="sm">
+              {isLoading ? (
+                <>
+                  <Skeleton height={160} radius="lg" />
+                  <Skeleton height={160} radius="lg" />
+                  <Skeleton height={160} radius="lg" />
+                </>
+              ) : matches.length === 0 ? (
+                <Center py="xl">
+                  <Stack align="center" gap="md">
+                    <IconUserOff size={40} opacity={0.5} />
+                    <Text c="dimmed">No candidates matched this opportunity</Text>
+                  </Stack>
+                </Center>
+              ) : (
+                sortedMatches.map((match) => (
+                  <CandidateCard key={match.consultant_id} match={match} />
+                ))
+              )}
+            </Stack>
           </div>
-        )}
-
-        {isError && (
-          <div className="flex flex-col items-center justify-center py-16">
-            <UserX size={48} className="mb-4" style={{ color: 'var(--text-secondary)' }} />
-            <p style={{ color: 'var(--text-secondary)' }}>Failed to load candidates</p>
-          </div>
-        )}
-
-        {!isLoading && !isError && candidates.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16">
-            <UserX size={48} className="mb-4" style={{ color: 'var(--text-secondary)' }} />
-            <p style={{ color: 'var(--text-secondary)' }}>No suitable candidates found</p>
-          </div>
-        )}
-
-        {!isLoading && !isError && candidates.length > 0 && (
-          <div>
-            {candidates.map((candidate) => (
-              <CandidateCard
-                key={candidate.consultant_id}
-                matchResult={candidate}
-                hasRequiredCertifications={opportunity.required_certifications.length > 0}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+        </Stack>
+      )}
+    </Drawer>
   )
 }

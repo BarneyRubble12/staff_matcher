@@ -1,215 +1,264 @@
 import { useState, useEffect, useRef } from 'react'
-import { FileSearch } from 'lucide-react'
-import type { Opportunity, SortDirection, SortField } from '../../types'
-import { sortOpportunities, getDefaultSortedOpportunities } from '../../utils/sorting'
-import { SortableHeader } from './SortableHeader'
-import { OpportunityRow } from './OpportunityRow'
+import {
+  Card,
+  Table,
+  Group,
+  Text,
+  Skeleton,
+  Center,
+  Stack,
+  Alert,
+  Button,
+} from '@mantine/core'
+import {
+  IconFileSearch,
+  IconAlertCircle,
+  IconChevronUp,
+  IconChevronDown,
+  IconSelector,
+  IconUsers,
+} from '@tabler/icons-react'
+import { useOpportunities } from '../../hooks/useOpportunities'
+import { UrgencyBadge } from './UrgencyBadge'
+import { sortOpportunities } from '../../utils/sorting'
+import type { Opportunity, SortField, SortDirection } from '../../types'
 
 interface OpportunityTableProps {
-  opportunities: Opportunity[]
   selectedId: string | null
-  onSelectOpportunity: (id: string) => void
+  onSelectOpportunity: (opportunity: Opportunity) => void
 }
 
-export function OpportunityTable({
-  opportunities,
-  selectedId,
-  onSelectOpportunity,
-}: OpportunityTableProps) {
+interface SortableHeaderProps {
+  field: SortField
+  children: React.ReactNode
+  sortField: SortField | null
+  sortDirection: SortDirection | null
+  onSort: (field: SortField) => void
+}
+
+function SortableHeader({ field, children, sortField, sortDirection, onSort }: SortableHeaderProps) {
+  const getSortIcon = () => {
+    if (sortField !== field) {
+      return <IconSelector size={14} opacity={0.4} />
+    }
+    return sortDirection === 'asc' ? (
+      <IconChevronUp size={14} color="var(--mantine-color-indigo-5)" />
+    ) : (
+      <IconChevronDown size={14} color="var(--mantine-color-indigo-5)" />
+    )
+  }
+
+  return (
+    <Table.Th>
+      <Group
+        gap={4}
+        style={{ cursor: 'pointer', userSelect: 'none' }}
+        onClick={() => onSort(field)}
+      >
+        <Text size="sm" fw={600}>
+          {children}
+        </Text>
+        {getSortIcon()}
+      </Group>
+    </Table.Th>
+  )
+}
+
+export function OpportunityTable({ selectedId, onSelectOpportunity }: OpportunityTableProps) {
+  const { data: opportunities, isLoading, isError, error, refetch } = useOpportunities()
   const [sortField, setSortField] = useState<SortField | null>(null)
   const [sortDirection, setSortDirection] = useState<SortDirection | null>(null)
   const [focusedIndex, setFocusedIndex] = useState<number>(-1)
-  const rowRefs = useRef<Map<number, HTMLTableRowElement>>(new Map())
+  const tableRef = useRef<HTMLTableElement>(null)
 
-  const handleSort = (field: SortField, direction: SortDirection | null) => {
-    setSortField(field)
-    setSortDirection(direction)
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      if (sortDirection === 'asc') {
+        setSortDirection('desc')
+      } else if (sortDirection === 'desc') {
+        setSortField(null)
+        setSortDirection(null)
+      }
+    } else {
+      setSortField(field)
+      setSortDirection('asc')
+    }
   }
 
-  const sortedOpportunities =
-    sortField && sortDirection
-      ? sortOpportunities(opportunities, sortField, sortDirection)
-      : getDefaultSortedOpportunities(opportunities)
-
+  // Keyboard navigation
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (sortedOpportunities.length === 0) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!opportunities || opportunities.length === 0) return
 
-      if (e.key === 'ArrowDown') {
-        e.preventDefault()
+      const sortedOpportunities = sortOpportunities(opportunities, sortField, sortDirection)
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
         setFocusedIndex((prev) => {
           const next = prev < sortedOpportunities.length - 1 ? prev + 1 : prev
-          const rowElement = rowRefs.current.get(next)
-          if (rowElement) {
-            rowElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-          }
+          // Scroll into view
+          setTimeout(() => {
+            const row = tableRef.current?.querySelector(`tbody tr:nth-child(${next + 1})`)
+            row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+          }, 0)
           return next
         })
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault()
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
         setFocusedIndex((prev) => {
-          const next = prev > 0 ? prev - 1 : prev
-          const rowElement = rowRefs.current.get(next)
-          if (rowElement) {
-            rowElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-          }
+          const next = prev > 0 ? prev - 1 : 0
+          // Scroll into view
+          setTimeout(() => {
+            const row = tableRef.current?.querySelector(`tbody tr:nth-child(${next + 1})`)
+            row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+          }, 0)
           return next
         })
-      } else if (e.key === 'Enter' && focusedIndex >= 0) {
-        e.preventDefault()
-        onSelectOpportunity(sortedOpportunities[focusedIndex].id)
+      } else if (event.key === 'Enter' && focusedIndex >= 0) {
+        event.preventDefault()
+        const opportunity = sortedOpportunities[focusedIndex]
+        if (opportunity) {
+          onSelectOpportunity(opportunity)
+        }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [sortedOpportunities, focusedIndex, onSelectOpportunity])
+  }, [opportunities, sortField, sortDirection, focusedIndex, onSelectOpportunity])
 
-  const setRowRef = (index: number, element: HTMLTableRowElement | null) => {
-    if (element) {
-      rowRefs.current.set(index, element)
-    } else {
-      rowRefs.current.delete(index)
-    }
-  }
 
-  if (opportunities.length === 0) {
+  if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-16" style={{ color: 'var(--text-secondary)' }}>
-        <FileSearch size={48} className="mb-4" />
-        <p>No opportunities found</p>
-      </div>
+      <Card padding={0}>
+        <Table striped highlightOnHover verticalSpacing="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Urgency</Table.Th>
+              <Table.Th>Client</Table.Th>
+              <Table.Th>Role</Table.Th>
+              <Table.Th>Seniority</Table.Th>
+              <Table.Th>Region</Table.Th>
+              <Table.Th>Start Date</Table.Th>
+              <Table.Th>Headcount</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Table.Tr key={i}>
+                {Array.from({ length: 7 }).map((_, j) => (
+                  <Table.Td key={j}>
+                    <Skeleton height={20} />
+                  </Table.Td>
+                ))}
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Card>
     )
   }
 
-  return (
-    <div className="w-full overflow-x-auto">
-      <table className="w-full" style={{ tableLayout: 'fixed', borderCollapse: 'collapse' }}>
-        <thead>
-          <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--surface)' }}>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '130px', color: 'var(--text-secondary)' }}>
-              <SortableHeader
-                field="urgency"
-                label="Urgency"
-                currentField={sortField}
-                currentDirection={sortDirection}
-                onSort={handleSort}
-              />
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '160px', color: 'var(--text-secondary)' }}>
-              <SortableHeader
-                field="client_name"
-                label="Client"
-                currentField={sortField}
-                currentDirection={sortDirection}
-                onSort={handleSort}
-              />
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '200px', color: 'var(--text-secondary)' }}>
-              <SortableHeader
-                field="title"
-                label="Role"
-                currentField={sortField}
-                currentDirection={sortDirection}
-                onSort={handleSort}
-              />
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '110px', color: 'var(--text-secondary)' }}>
-              <SortableHeader
-                field="required_seniority"
-                label="Seniority"
-                currentField={sortField}
-                currentDirection={sortDirection}
-                onSort={handleSort}
-              />
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '160px', color: 'var(--text-secondary)' }}>
-              <SortableHeader
-                field="industry"
-                label="Practice Area"
-                currentField={sortField}
-                currentDirection={sortDirection}
-                onSort={handleSort}
-              />
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '140px', color: 'var(--text-secondary)' }}>
-              <SortableHeader
-                field="region"
-                label="Region"
-                currentField={sortField}
-                currentDirection={sortDirection}
-                onSort={handleSort}
-              />
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '110px', color: 'var(--text-secondary)' }}>
-              <SortableHeader
-                field="start_date"
-                label="Start Date"
-                currentField={sortField}
-                currentDirection={sortDirection}
-                onSort={handleSort}
-              />
-            </th>
-            <th className="px-4 py-3 text-center text-xs font-medium" style={{ width: '80px', color: 'var(--text-secondary)' }}>
-              <SortableHeader
-                field="headcount"
-                label="Headcount"
-                currentField={sortField}
-                currentDirection={sortDirection}
-                onSort={handleSort}
-              />
-            </th>
-            <th className="px-4 py-3 text-center text-xs font-medium" style={{ width: '80px', color: 'var(--text-secondary)' }}>
-              Remote
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {sortedOpportunities.map((opp, index) => (
-            <OpportunityRow
-              key={opp.id}
-              ref={(el) => setRowRef(index, el)}
-              opportunity={opp}
-              isSelected={opp.id === selectedId}
-              isFocused={index === focusedIndex}
-              onClick={() => onSelectOpportunity(opp.id)}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
+  if (isError) {
+    return (
+      <Alert
+        icon={<IconAlertCircle size={16} />}
+        title="Error loading opportunities"
+        color="red"
+        variant="light"
+      >
+        <Stack gap="sm">
+          <Text size="sm">{error?.message || 'An error occurred'}</Text>
+          <Button onClick={() => refetch()} size="xs" variant="light">
+            Retry
+          </Button>
+        </Stack>
+      </Alert>
+    )
+  }
 
-export function OpportunityTableSkeleton() {
+  if (!opportunities || opportunities.length === 0) {
+    return (
+      <Card>
+        <Center py="xl">
+          <Stack align="center" gap="md">
+            <IconFileSearch size={48} opacity={0.5} />
+            <Text c="dimmed">No opportunities found</Text>
+          </Stack>
+        </Center>
+      </Card>
+    )
+  }
+
+  const sortedOpportunities = sortOpportunities(opportunities, sortField, sortDirection)
+
   return (
-    <div className="w-full">
-      <table className="w-full" style={{ tableLayout: 'fixed', borderCollapse: 'collapse' }}>
-        <thead>
-          <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'var(--surface)' }}>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '130px' }}>Urgency</th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '160px' }}>Client</th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '200px' }}>Role</th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '110px' }}>Seniority</th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '160px' }}>Industry</th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '140px' }}>Region</th>
-            <th className="px-4 py-3 text-left text-xs font-medium" style={{ width: '110px' }}>Start Date</th>
-            <th className="px-4 py-3 text-center text-xs font-medium" style={{ width: '80px' }}>Headcount</th>
-            <th className="px-4 py-3 text-center text-xs font-medium" style={{ width: '80px' }}>Skills</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: 8 }).map((_, i) => (
-            <tr key={i} style={{ borderBottom: '1px solid var(--border)' }}>
-              {Array.from({ length: 9 }).map((_, j) => (
-                <td key={j} className="px-4 py-3">
-                  <div className="h-5 bg-gray-200 rounded animate-pulse" />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Card padding={0}>
+      <Table ref={tableRef} striped highlightOnHover verticalSpacing="sm" withColumnBorders={false}>
+        <Table.Thead>
+          <Table.Tr>
+            <SortableHeader field="urgency" sortField={sortField} sortDirection={sortDirection} onSort={handleSort}>Urgency</SortableHeader>
+            <SortableHeader field="client_name" sortField={sortField} sortDirection={sortDirection} onSort={handleSort}>Client</SortableHeader>
+            <SortableHeader field="title" sortField={sortField} sortDirection={sortDirection} onSort={handleSort}>Role</SortableHeader>
+            <SortableHeader field="required_seniority" sortField={sortField} sortDirection={sortDirection} onSort={handleSort}>Seniority</SortableHeader>
+            <SortableHeader field="region" sortField={sortField} sortDirection={sortDirection} onSort={handleSort}>Region</SortableHeader>
+            <SortableHeader field="start_date" sortField={sortField} sortDirection={sortDirection} onSort={handleSort}>Start Date</SortableHeader>
+            <Table.Th style={{ textAlign: 'center' }}>
+              <Text size="sm" fw={600}>Headcount</Text>
+            </Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {sortedOpportunities.map((opp, index) => {
+            const isSelected = selectedId === opp.id
+            const isFocused = focusedIndex === index
+            const startDate = new Date(opp.start_date).toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })
+
+            return (
+              <Table.Tr
+                key={opp.id}
+                onClick={() => onSelectOpportunity(opp)}
+                style={{
+                  cursor: 'pointer',
+                  background: isSelected
+                    ? 'var(--mantine-color-indigo-light)'
+                    : undefined,
+                  borderLeft: isSelected
+                    ? '3px solid var(--mantine-color-indigo-5)'
+                    : '3px solid transparent',
+                  outline: isFocused ? '2px solid var(--mantine-color-indigo-5)' : undefined,
+                  outlineOffset: isFocused ? '-2px' : undefined,
+                }}
+              >
+                <Table.Td>
+                  <UrgencyBadge urgency={opp.urgency} />
+                </Table.Td>
+                <Table.Td>{opp.client_name || 'N/A'}</Table.Td>
+                <Table.Td>
+                  <Text fw={500}>{opp.title}</Text>
+                </Table.Td>
+                <Table.Td>{opp.required_seniority}</Table.Td>
+                <Table.Td>{opp.region}</Table.Td>
+                <Table.Td>{startDate}</Table.Td>
+                <Table.Td style={{ textAlign: 'center' }}>
+                  {opp.headcount > 1 ? (
+                    <Group gap={4} justify="center">
+                      <IconUsers size={16} />
+                      <Text size="sm">{opp.headcount}</Text>
+                    </Group>
+                  ) : (
+                    <Text size="sm">1</Text>
+                  )}
+                </Table.Td>
+              </Table.Tr>
+            )
+          })}
+        </Table.Tbody>
+      </Table>
+    </Card>
   )
 }

@@ -1,10 +1,19 @@
+export type SeniorityLevel = 'Junior' | 'Mid-level' | 'Senior' | 'Principal' | 'Partner'
+
+export type AvailabilityStatus = 
+  | 'Available' 
+  | 'Available Soon' 
+  | 'On Assignment' 
+  | 'On Leave'
+  | 'Notice Period'
+
 export interface Opportunity {
   id: string
   title: string
   description: string
   required_skills: string[]
   required_certifications: string[]
-  required_seniority: string
+  required_seniority: SeniorityLevel
   region: string
   start_date: string
   urgency: string
@@ -27,7 +36,7 @@ export interface MatchResult {
   dimension_scores: Record<string, DimensionScore>
   overall_rationale: string
   gaps: string[]
-  availability_status: string
+  availability_status: AvailabilityStatus
   available_date: string | null
 }
 

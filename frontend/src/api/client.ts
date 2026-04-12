@@ -1,4 +1,4 @@
-import type { MatchResponse, Opportunity } from '../types'
+import type { Opportunity, MatchResponse } from '../types'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 
@@ -11,11 +11,10 @@ async function apiFetch<T>(path: string): Promise<T> {
   return res.json() as Promise<T>
 }
 
-export const getOpportunities = (): Promise<Opportunity[]> =>
-  apiFetch('/api/v1/opportunities')
+export async function getOpportunities(): Promise<Opportunity[]> {
+  return apiFetch<Opportunity[]>('/api/v1/opportunities')
+}
 
-export const getAllMatches = (): Promise<MatchResponse[]> =>
-  apiFetch('/api/v1/match/all')
-
-export const getMatchResults = (id: string): Promise<MatchResponse> =>
-  apiFetch(`/api/v1/match/${id}`)
+export async function getMatchResults(opportunityId: string): Promise<MatchResponse> {
+  return apiFetch<MatchResponse>(`/api/v1/match/${opportunityId}`)
+}

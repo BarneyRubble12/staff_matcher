@@ -1,41 +1,65 @@
 import type { Opportunity, SortDirection, SortField } from '../types'
 
 const URGENCY_ORDER: Record<string, number> = {
+  // Backend format
+  'HIGH': 0,
+  'MEDIUM': 1,
+  'LOW': 2,
+  // Alternative formats
   'High': 0,
   'Medium': 1,
   'Low': 2,
-}
-
-export function getDefaultSortedOpportunities(opportunities: Opportunity[]): Opportunity[] {
-  return [...opportunities].sort((a, b) => {
-    const urgencyDiff = (URGENCY_ORDER[a.urgency] ?? 999) - (URGENCY_ORDER[b.urgency] ?? 999)
-    if (urgencyDiff !== 0) return urgencyDiff
-
-    return new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
-  })
+  'Immediate': 0,
+  'Within 2 Weeks': 1,
+  'Within 30 Days': 2,
+  'Flexible': 3,
 }
 
 export function sortOpportunities(
   opportunities: Opportunity[],
-  field: SortField,
-  direction: SortDirection
+  field: SortField | null,
+  direction: SortDirection | null
 ): Opportunity[] {
-  return [...opportunities].sort((a, b) => {
-    let comparison = 0
+  const sorted = [...opportunities]
 
-    const aVal = a[field]
-    const bVal = b[field]
+  if (!field || !direction) {
+    // Default sort: urgency priority → start date ascending
+    return sorted.sort((a, b) => {
+      const urgencyA = URGENCY_ORDER[a.urgency] ?? 999
+      const urgencyB = URGENCY_ORDER[b.urgency] ?? 999
+      
+      if (urgencyA !== urgencyB) {
+        return urgencyA - urgencyB
+      }
+      
+      return new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
+    })
+  }
 
-    if (typeof aVal === 'string' && typeof bVal === 'string') {
-      comparison = aVal.localeCompare(bVal)
-    } else if (typeof aVal === 'number' && typeof bVal === 'number') {
-      comparison = aVal - bVal
-    } else if (aVal instanceof Date && bVal instanceof Date) {
-      comparison = aVal.getTime() - bVal.getTime()
-    } else if (field === 'start_date') {
-      comparison = new Date(aVal as string).getTime() - new Date(bVal as string).getTime()
+  return sorted.sort((a, b) => {
+    let aVal = a[field]
+    let bVal = b[field]
+
+    // Handle urgency specially
+    if (field === 'urgency') {
+      aVal = URGENCY_ORDER[a.urgency] ?? 999
+      bVal = URGENCY_ORDER[b.urgency] ?? 999
     }
 
-    return direction === 'asc' ? comparison : -comparison
+    // Handle dates
+    if (field === 'start_date') {
+      aVal = new Date(a.start_date).getTime()
+      bVal = new Date(b.start_date).getTime()
+    }
+
+    // Handle null values
+    if (aVal === null && bVal === null) return 0
+    if (aVal === null) return 1
+    if (bVal === null) return -1
+
+    // Compare
+    if (aVal < bVal) return direction === 'asc' ? -1 : 1
+    if (aVal > bVal) return direction === 'asc' ? 1 : -1
+    return 0
   })
 }
