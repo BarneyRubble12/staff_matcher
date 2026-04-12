@@ -12,6 +12,10 @@ frontend/dist/
 frontend/.env.development.local
 frontend/.env.production.local
 
+# Development server logs
+backend.log
+frontend.log
+
 # Prompt files (working documents, not production code)
 # Leave these unignored so they are version-controlled
 

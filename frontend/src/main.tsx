@@ -17,6 +17,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<App />} />
+          <Route path="/opportunities" element={<App />} />
           <Route path="/opportunities/:opportunityId" element={<App />} />
         </Routes>
       </BrowserRouter>
