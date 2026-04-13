@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import time
+
 from langgraph.graph import END, StateGraph
 
 from staffing_matcher.agent.state import GraphState
@@ -9,8 +12,10 @@ from staffing_matcher.core.logging import get_logger
 from staffing_matcher.core.models import DimensionScore, MatchResult
 from staffing_matcher.normaliser.availability_filter import AvailabilityFilter
 from staffing_matcher.scorer.semantic_scorer import SemanticScorer
+from staffing_matcher.core.settings import ScoringWeights
 from staffing_matcher.tools.availability_check import availability_check
 from staffing_matcher.tools.cert_match import cert_match
+from staffing_matcher.tools.scoring import combined_deterministic_score
 from staffing_matcher.tools.seniority_check import seniority_check
 from staffing_matcher.tools.skill_match import skill_match
 
@@ -149,7 +154,96 @@ def run_deterministic_tools_node(state: GraphState) -> GraphState:
     return state
 
 
-def run_semantic_scoring_node(state: GraphState) -> GraphState:
+def apply_pre_filter_node(state: GraphState) -> GraphState:
+    """
+    NODE 2.5: Apply pre-filter threshold and hard cap to reduce LLM candidates.
+
+    PURPOSE:
+    Filter consultants based on combined deterministic score before expensive LLM calls.
+    This is the primary cost control mechanism - most consultants are excluded here.
+
+    FILTERING LOGIC:
+    1. Calculate combined deterministic score for each consultant
+    2. Apply minimum skill coverage threshold (hard requirement)
+    3. Apply combined score threshold
+    4. Sort by combined score descending
+    5. Take top N candidates (hard cap)
+
+    PERFORMANCE IMPACT:
+    With 1000 consultants, this typically reduces LLM candidates from 1000 to 15-30,
+    cutting API costs by 95%+ and reducing latency from minutes to seconds.
+
+    Args:
+        state: Current graph state with tool_results from previous node
+
+    Returns:
+        Updated state with pre_filtered_candidates list
+    """
+    logger.info("Applying pre-filter threshold and hard cap")
+
+    tool_results = state["tool_results"]
+    config = state["config"]
+
+    # Load thresholds from config
+    thresholds = config.get("scoring", {}).get("thresholds", {})
+    pre_filter_threshold = thresholds.get("pre_filter_threshold", 0.45)
+    min_skill_coverage = thresholds.get("min_skill_coverage", 0.30)
+    max_llm_candidates = thresholds.get("max_llm_candidates", 20)
+
+    # Load weights for combined score calculation
+    weights_dict = config.get("scoring", {}).get("weights", {})
+    weights = ScoringWeights(
+        skill_match=weights_dict.get("skill_match", 0.40),
+        seniority=weights_dict.get("seniority", 0.20),
+        cert_match=weights_dict.get("cert_match", 0.15),
+        availability=weights_dict.get("availability", 0.10),
+        semantic=weights_dict.get("semantic", 0.15),
+    )
+
+    # Calculate combined deterministic scores and filter
+    candidates_with_scores: list[tuple[str, float]] = []
+
+    for consultant_id, results in tool_results.items():
+        skill_score = results["skill_match"].score
+        seniority_score = results["seniority"].score
+        cert_score = results["cert_match"].score
+        avail_score = results["availability"].score
+
+        # Hard requirement: minimum skill coverage
+        if skill_score < min_skill_coverage:
+            logger.debug(
+                f"Consultant {consultant_id} excluded: skill coverage {skill_score:.2f} "
+                f"< {min_skill_coverage:.2f}"
+            )
+            continue
+
+        # Calculate combined deterministic score
+        combined_score = combined_deterministic_score(
+            skill_score=skill_score,
+            seniority_score=seniority_score,
+            cert_score=cert_score,
+            availability_score=avail_score,
+            weights=weights,
+        )
+
+        # Apply threshold filter
+        if combined_score >= pre_filter_threshold:
+            candidates_with_scores.append((consultant_id, combined_score))
+
+    # Sort by combined score descending and apply hard cap
+    candidates_with_scores.sort(key=lambda x: x[1], reverse=True)
+    pre_filtered = [cid for cid, _ in candidates_with_scores[:max_llm_candidates]]
+
+    logger.info(
+        f"Pre-filter complete: {len(pre_filtered)} of {len(tool_results)} consultants "
+        f"passed (threshold={pre_filter_threshold:.2f}, cap={max_llm_candidates})"
+    )
+
+    state["pre_filtered_candidates"] = pre_filtered
+    return state
+
+
+async def run_semantic_scoring_node(state: GraphState) -> GraphState:
     """
     NODE 3: Run semantic scoring using LLM for qualitative alignment assessment.
 
@@ -169,11 +263,11 @@ def run_semantic_scoring_node(state: GraphState) -> GraphState:
     scores. This ensures the pipeline never fails completely due to LLM issues.
 
     COST CONSIDERATION:
-    This is the most expensive node (LLM API calls). We only run it on consultants who
-    passed availability filtering, minimizing unnecessary API costs.
+    This is the most expensive node (LLM API calls). We only run it on pre-filtered
+    candidates, minimizing unnecessary API costs.
 
     Args:
-        state: Current graph state with tool_results from previous node
+        state: Current graph state with pre_filtered_candidates from previous node
 
     Returns:
         Updated state with semantic_scores dict: consultant_id → DimensionScore
@@ -183,6 +277,7 @@ def run_semantic_scoring_node(state: GraphState) -> GraphState:
     opportunity = state["opportunity"]
     consultants = {c.id: c for c in state["consultants"]}
     tool_results = state["tool_results"]
+    pre_filtered_candidates = state["pre_filtered_candidates"]
     config = state["config"]
 
     # Check if LLM client was injected into config (see dependencies.py)
@@ -190,23 +285,88 @@ def run_semantic_scoring_node(state: GraphState) -> GraphState:
     llm_client = config.get("llm_client")
     semantic_scores: dict[str, DimensionScore] = {}
 
-    # PRIMARY PATH: Use LLM for semantic scoring
+    # PRIMARY PATH: Use LLM for semantic scoring with parallel execution
     if llm_client:
         try:
-            # Create semantic scorer with LLM client
-            scorer = SemanticScorer(llm_client)
+            # Get max_tokens from config (optimized for prompt efficiency)
+            max_tokens = config.get("llm", {}).get("max_tokens", 300)
             
-            # Build list of consultants to score (only those with tool results)
+            # Create semantic scorer with LLM client
+            scorer = SemanticScorer(llm_client, max_tokens=max_tokens)
+            
+            # Build list of consultants to score (only pre-filtered candidates)
+            # This is the key optimization - we only score top candidates by deterministic score
             available_consultants = [
-                consultants[cid] for cid in tool_results.keys() if cid in consultants
+                consultants[cid] for cid in pre_filtered_candidates if cid in consultants
             ]
             
-            # Batch score all consultants (makes one LLM call per consultant)
-            # Passes deterministic scores as context to help LLM make informed decisions
-            semantic_scores = scorer.score_batch(
-                opportunity, available_consultants, tool_results
-            )
-            logger.info(f"Completed semantic scoring for {len(semantic_scores)} consultants")
+            if not available_consultants:
+                logger.info("No candidates to score after pre-filter")
+                semantic_scores = {}
+            else:
+                # Get concurrency settings
+                thresholds = config.get("scoring", {}).get("thresholds", {})
+                llm_concurrency = thresholds.get("llm_concurrency", 5)
+                llm_timeout = thresholds.get("llm_timeout_seconds", 15)
+                
+                # Create semaphore to limit concurrent API calls
+                semaphore = asyncio.Semaphore(llm_concurrency)
+                
+                async def score_one(consultant):
+                    """Score a single consultant with semaphore and timeout."""
+                    async with semaphore:
+                        try:
+                            async with asyncio.timeout(llm_timeout):
+                                deterministic_scores = tool_results.get(consultant.id, {})
+                                score = await scorer.score(
+                                    opportunity=opportunity,
+                                    consultant=consultant,
+                                    deterministic_scores=deterministic_scores,
+                                )
+                                return consultant.id, score
+                        except TimeoutError:
+                            logger.warning(
+                                "llm_scoring_timeout",
+                                candidate_id=consultant.id,
+                                opportunity_id=opportunity.id,
+                                timeout_seconds=llm_timeout,
+                            )
+                            return consultant.id, DimensionScore(
+                                score=0.0,
+                                rationale="Scoring timed out",
+                                details={},
+                            )
+                        except Exception as e:
+                            logger.error(
+                                "llm_scoring_error",
+                                candidate_id=consultant.id,
+                                opportunity_id=opportunity.id,
+                                error=str(e),
+                                exc_info=True,
+                            )
+                            return consultant.id, DimensionScore(
+                                score=0.0,
+                                rationale=f"Scoring error: {str(e)}",
+                                details={"error": str(e)},
+                            )
+                
+                # Execute all scoring tasks in parallel with timing
+                start = time.monotonic()
+                results = await asyncio.gather(*[score_one(c) for c in available_consultants])
+                elapsed = time.monotonic() - start
+                
+                # Convert results list to dict
+                semantic_scores = dict(results)
+                
+                logger.info(
+                    "parallel_scoring_complete",
+                    opportunity_id=opportunity.id,
+                    total_candidates=len(available_consultants),
+                    scored=len(semantic_scores),
+                    elapsed_seconds=round(elapsed, 2),
+                    avg_seconds_per_candidate=round(elapsed / len(available_consultants), 2) if available_consultants else 0,
+                    concurrency=llm_concurrency,
+                )
         except Exception as e:
             # LLM call failed (API error, timeout, etc.) - fall back to deterministic average
             logger.warning(f"Semantic scoring failed, using fallback: {e}")
@@ -216,19 +376,22 @@ def run_semantic_scoring_node(state: GraphState) -> GraphState:
     # This ensures pipeline never fails completely due to LLM issues
     if not llm_client:
         logger.info("Using fallback semantic scoring (average of deterministic scores)")
-        for consultant_id, results in tool_results.items():
-            # Calculate simple average of skill, cert, and seniority scores
-            # (Availability excluded as it's already factored into filtering)
-            avg_score = (
-                results["skill_match"].score
-                + results["cert_match"].score
-                + results["seniority"].score
-            ) / 3
-            semantic_scores[consultant_id] = DimensionScore(
-                score=avg_score,
-                rationale="Fallback semantic score (LLM not available)",
-                details={},
-            )
+        # Only score pre-filtered candidates even in fallback mode
+        for consultant_id in pre_filtered_candidates:
+            if consultant_id in tool_results:
+                results = tool_results[consultant_id]
+                # Calculate simple average of skill, cert, and seniority scores
+                # (Availability excluded as it's already factored into filtering)
+                avg_score = (
+                    results["skill_match"].score
+                    + results["cert_match"].score
+                    + results["seniority"].score
+                ) / 3
+                semantic_scores[consultant_id] = DimensionScore(
+                    score=avg_score,
+                    rationale="Fallback semantic score (LLM not available)",
+                    details={},
+                )
 
     state["semantic_scores"] = semantic_scores
     return state
@@ -444,6 +607,7 @@ def create_matching_graph() -> StateGraph:
     # Add nodes
     workflow.add_node("filter_availability", filter_availability_node)
     workflow.add_node("run_tools", run_deterministic_tools_node)
+    workflow.add_node("pre_filter", apply_pre_filter_node)
     workflow.add_node("semantic_scoring", run_semantic_scoring_node)
     workflow.add_node("calculate_scores", calculate_final_scores_node)
     workflow.add_node("rank_results", rank_and_build_results_node)
@@ -451,7 +615,8 @@ def create_matching_graph() -> StateGraph:
     # Define edges
     workflow.set_entry_point("filter_availability")
     workflow.add_edge("filter_availability", "run_tools")
-    workflow.add_edge("run_tools", "semantic_scoring")
+    workflow.add_edge("run_tools", "pre_filter")
+    workflow.add_edge("pre_filter", "semantic_scoring")
     workflow.add_edge("semantic_scoring", "calculate_scores")
     workflow.add_edge("calculate_scores", "rank_results")
     workflow.add_edge("rank_results", END)

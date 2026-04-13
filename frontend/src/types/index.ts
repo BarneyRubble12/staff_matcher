@@ -46,5 +46,23 @@ export interface MatchResponse {
   total_candidates_evaluated: number
 }
 
+export type JobStatus = 'pending' | 'running' | 'complete' | 'failed'
+
+export interface JobSubmittedResponse {
+  job_id: string
+  status: JobStatus
+  poll_url: string
+}
+
+export interface JobStatusResponse {
+  job_id: string
+  opportunity_id: string
+  status: JobStatus
+  created_at: string
+  completed_at: string | null
+  results: MatchResult[] | null
+  error: string | null
+}
+
 export type SortDirection = 'asc' | 'desc'
 export type SortField = keyof Opportunity

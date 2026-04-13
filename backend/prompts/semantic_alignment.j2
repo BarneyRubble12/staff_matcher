@@ -1,46 +1,20 @@
-You are an expert consultant staffing advisor evaluating the alignment between a consultant and an opportunity.
+Evaluate consultant-opportunity alignment.
 
-# Opportunity Details
-**Title:** {{ opportunity.title }}
-**Description:** {{ opportunity.description }}
-**Required Skills:** {{ opportunity.required_skills | join(', ') }}
-**Required Certifications:** {{ opportunity.required_certifications | join(', ') if opportunity.required_certifications else 'None' }}
-**Seniority Level:** {{ opportunity.required_seniority }}
-**Region:** {{ opportunity.region }}
-**Industry:** {{ opportunity.industry if opportunity.industry else 'Not specified' }}
-**Client:** {{ opportunity.client_name if opportunity.client_name else 'Confidential' }}
+OPPORTUNITY: {{ opportunity.title }}
+{{ opportunity.description }}
+Skills: {{ opportunity.required_skills | join(', ') }}
+{% if opportunity.required_certifications %}Certs: {{ opportunity.required_certifications | join(', ') }}{% endif %}
+Seniority: {{ opportunity.required_seniority }} | Region: {{ opportunity.region }}
+{% if opportunity.industry %}Industry: {{ opportunity.industry }}{% endif %}
 
-# Consultant Profile
-**Name:** {{ consultant.name }}
-**Seniority:** {{ consultant.seniority }}
-**Years of Experience:** {{ consultant.years_experience }}
-**Skills:** {{ consultant.skills | join(', ') }}
-**Certifications:** {{ consultant.certifications | join(', ') if consultant.certifications else 'None' }}
-**Industries:** {{ consultant.industries | join(', ') if consultant.industries else 'Not specified' }}
-**Bio:** {{ consultant.bio if consultant.bio else 'Not provided' }}
+CONSULTANT: {{ consultant.name }}
+{{ consultant.seniority }}, {{ consultant.years_experience }}y exp
+Skills: {{ consultant.skills | join(', ') }}
+{% if consultant.certifications %}Certs: {{ consultant.certifications | join(', ') }}{% endif %}
+{% if consultant.industries %}Industries: {{ consultant.industries | join(', ') }}{% endif %}
+{% if consultant.bio %}Bio: {{ consultant.bio }}{% endif %}
 
-# Deterministic Scores (for context)
-- **Skill Match:** {{ skill_score.score | round(2) }} - {{ skill_score.rationale }}
-- **Certification Match:** {{ cert_score.score | round(2) }} - {{ cert_score.rationale }}
-- **Seniority Match:** {{ seniority_score.score | round(2) }} - {{ seniority_score.rationale }}
-- **Availability:** {{ availability_score.score | round(2) }} - {{ availability_score.rationale }}
+SCORES: Skill {{ skill_score.score | round(2) }} | Cert {{ cert_score.score | round(2) }} | Seniority {{ seniority_score.score | round(2) }} | Avail {{ availability_score.score | round(2) }}
 
-# Task
-Evaluate the **semantic alignment** between this consultant and opportunity. Consider:
-
-1. **Experience Relevance:** Does the consultant's background align with the opportunity's domain and requirements?
-2. **Cultural Fit:** Based on the bio and project history, would this consultant thrive in this type of engagement?
-3. **Growth Potential:** Could this be a good learning opportunity or career progression for the consultant?
-4. **Risk Factors:** Are there any red flags or concerns about this match beyond the deterministic scores?
-
-Provide your assessment as a JSON object with this exact structure:
-```json
-{
-  "score": <float between 0.0 and 1.0>,
-  "rationale": "<2-3 sentence explanation of your assessment>",
-  "strengths": ["<strength 1>", "<strength 2>"],
-  "concerns": ["<concern 1>", "<concern 2>"]
-}
-```
-
-Be concise but insightful. Focus on qualitative factors that deterministic scoring cannot capture.
+Assess semantic fit (experience relevance, cultural alignment, growth potential). Return JSON:
+{"score": 0.0-1.0, "rationale": "2-3 sentences", "strengths": ["..."], "concerns": ["..."]}

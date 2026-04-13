@@ -12,12 +12,37 @@ scoring:
     min_skill_match: 0.3
     min_cert_match: 0.0
     availability_window_days: 14
+    
+    # Minimum combined deterministic score to proceed to LLM scoring.
+    # Consultants below this threshold are excluded before any LLM call is made.
+    # Tune this value: higher = fewer LLM calls = cheaper + faster, but risks
+    # missing borderline candidates.
+    pre_filter_threshold: 0.45
+    
+    # Minimum skill coverage specifically (independent of combined score).
+    # A consultant with 0 relevant skills should never reach the LLM.
+    min_skill_coverage: 0.30
+    
+    # Maximum number of consultants to send to LLM scoring per opportunity.
+    # Acts as a hard cap regardless of threshold. Protects against large datasets.
+    max_llm_candidates: 20
+    
+    # Maximum concurrent Anthropic API calls.
+    # Anthropic rate limits vary by tier. Start conservative (5) and increase
+    # only if you confirm your tier supports higher throughput.
+    # Tier 1: ~5 safe · Tier 2: ~10 safe · Tier 3+: ~20 safe
+    llm_concurrency: 5
+    
+    # Timeout per individual LLM scoring call in seconds.
+    # If a single call exceeds this, it is cancelled and the consultant receives
+    # a semantic_score of 0.0 with a note in the rationale.
+    llm_timeout_seconds: 15
 
 llm:
   provider: anthropic
   model: claude-haiku-4-5-20251001
   temperature: 0.1
-  max_tokens: 500
+  max_tokens: 300  # Reduced from 500 - optimized prompt requires less output
   api_key_env_var: ANTHROPIC_API_KEY
 
 data_sources:

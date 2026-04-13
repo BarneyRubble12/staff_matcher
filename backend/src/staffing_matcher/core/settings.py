@@ -40,6 +40,11 @@ class ScoringThresholds(BaseModel):
     min_skill_match: float = Field(default=0.3, ge=0.0, le=1.0)
     min_cert_match: float = Field(default=0.0, ge=0.0, le=1.0)
     availability_window_days: int = Field(default=14, ge=0)
+    pre_filter_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
+    min_skill_coverage: float = Field(default=0.30, ge=0.0, le=1.0)
+    max_llm_candidates: int = Field(default=20, ge=1)
+    llm_concurrency: int = Field(default=5, ge=1, le=50)
+    llm_timeout_seconds: int = Field(default=15, ge=1)
 
 
 class ScoringConfig(BaseModel):

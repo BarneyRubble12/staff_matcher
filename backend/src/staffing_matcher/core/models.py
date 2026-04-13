@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
@@ -137,3 +137,34 @@ class MatchResponse(BaseModel):
     opportunity_id: str = Field(description="Opportunity that was matched")
     matches: list[MatchResult] = Field(description="Ranked list of consultant matches")
     total_candidates_evaluated: int = Field(description="Total number of consultants evaluated")
+
+
+class JobStatus(StrEnum):
+    """Status of a background job."""
+
+    PENDING = "pending"
+    RUNNING = "running"
+    COMPLETE = "complete"
+    FAILED = "failed"
+
+
+class JobSubmittedResponse(BaseModel):
+    """Response when a match job is submitted."""
+
+    job_id: str = Field(description="Unique job identifier")
+    status: JobStatus = Field(description="Current job status")
+    poll_url: str = Field(description="URL to poll for job status")
+
+
+class JobStatusResponse(BaseModel):
+    """Response for job status polling."""
+
+    job_id: str = Field(description="Unique job identifier")
+    opportunity_id: str = Field(description="Opportunity being matched")
+    status: JobStatus = Field(description="Current job status")
+    created_at: datetime = Field(description="When the job was created")
+    completed_at: datetime | None = Field(default=None, description="When the job completed")
+    results: list[MatchResult] | None = Field(
+        default=None, description="Match results (only when status=complete)"
+    )
+    error: str | None = Field(default=None, description="Error message (only when status=failed)")
