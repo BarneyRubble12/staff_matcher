@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from anthropic import Anthropic
+from anthropic import AsyncAnthropic
 from langsmith import traceable
 from pydantic import BaseModel
 
@@ -17,7 +17,7 @@ class LLMClient(Protocol):
     without changing agent code.
     """
 
-    def generate(
+    async def generate(
         self,
         prompt: str,
         temperature: float = 0.7,
@@ -39,7 +39,7 @@ class LLMClient(Protocol):
         """
         ...
 
-    def generate_structured(
+    async def generate_structured(
         self,
         prompt: str,
         response_model: type[BaseModel],
@@ -64,19 +64,17 @@ class LLMClient(Protocol):
 
 
 class AnthropicClient:
-    """Anthropic Claude implementation of LLMClient."""
+    """Anthropic Claude async implementation of LLMClient."""
 
     def __init__(self, api_key: str, model: str = "claude-3-5-sonnet-20241022") -> None:
         """
-        Initialize the Anthropic client.
+        Initialize the async Anthropic client.
 
         Args:
             api_key: Anthropic API key
             model: Model identifier (default: claude-3-5-sonnet-20241022)
         """
-        from anthropic import Anthropic
-
-        self.client = Anthropic(api_key=api_key)
+        self.client = AsyncAnthropic(api_key=api_key)
         self.model = model
 
     @traceable(
@@ -85,14 +83,14 @@ class AnthropicClient:
         tags=["llm", "anthropic"],
         metadata={"ls_provider": "anthropic", "ls_model_name": None}  # Will be set dynamically
     )
-    def generate(
+    async def generate(
         self,
         prompt: str,
         temperature: float = 0.7,
         max_tokens: int = 1000,
     ) -> str:
         """
-        Generate text completion from Claude.
+        Generate text completion from Claude asynchronously.
 
         Args:
             prompt: The input prompt
@@ -108,8 +106,8 @@ class AnthropicClient:
         from langsmith import get_current_run_tree
         
         try:
-            # Make the API call to Anthropic
-            response = self.client.messages.create(
+            # Make the async API call to Anthropic
+            response = await self.client.messages.create(
                 model=self.model,
                 max_tokens=max_tokens,
                 temperature=temperature,
@@ -137,14 +135,14 @@ class AnthropicClient:
         except Exception as e:
             raise RuntimeError(f"Anthropic API call failed: {e}") from e
 
-    def generate_structured(
+    async def generate_structured(
         self,
         prompt: str,
         response_model: type[BaseModel],
         temperature: float = 0.7,
     ) -> BaseModel:
         """
-        Generate structured output matching a Pydantic model.
+        Generate structured output matching a Pydantic model asynchronously.
 
         Args:
             prompt: The input prompt
@@ -159,7 +157,7 @@ class AnthropicClient:
             ValueError: If output cannot be parsed into response_model
         """
         try:
-            response = self.client.messages.create(
+            response = await self.client.messages.create(
                 model=self.model,
                 max_tokens=4096,
                 temperature=temperature,

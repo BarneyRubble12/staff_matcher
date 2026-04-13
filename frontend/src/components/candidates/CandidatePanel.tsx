@@ -12,10 +12,11 @@ import {
   Center,
   Loader,
   Paper,
+  Progress,
 } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { IconArrowLeft, IconUserOff, IconSparkles } from '@tabler/icons-react'
-import { useCandidateMatch } from '../../hooks/useCandidateMatch'
+import { useMatchJob } from '../../hooks/useMatchJob'
 import { CandidateCard } from './CandidateCard'
 import type { Opportunity } from '../../types'
 
@@ -26,7 +27,16 @@ interface CandidatePanelProps {
 
 export function CandidatePanel({ opportunity, onClose }: CandidatePanelProps) {
   const isMobile = useMediaQuery('(max-width: 768px)')
-  const { data: matchResponse, isLoading } = useCandidateMatch(opportunity?.id || null)
+  const { matches, isLoading, status, progress, startMatching, reset } = useMatchJob()
+
+  // Start matching when opportunity changes
+  useEffect(() => {
+    if (opportunity?.id) {
+      startMatching(opportunity.id, 10)
+    } else {
+      reset()
+    }
+  }, [opportunity?.id, startMatching, reset])
 
   // Handle Escape key
   useEffect(() => {
@@ -40,8 +50,7 @@ export function CandidatePanel({ opportunity, onClose }: CandidatePanelProps) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [opportunity, onClose])
 
-  const matches = matchResponse?.matches || []
-  const sortedMatches = [...matches].sort((a, b) => b.final_score - a.final_score)
+  const sortedMatches = matches ? [...matches].sort((a, b) => b.final_score - a.final_score) : []
 
   return (
     <Drawer
@@ -97,10 +106,13 @@ export function CandidatePanel({ opportunity, onClose }: CandidatePanelProps) {
               {isLoading && <Loader size="xs" />}
               <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 1 }}>
                 {isLoading
-                  ? 'Loading candidates...'
-                  : `${matches.length} candidate${matches.length !== 1 ? 's' : ''} matched`}
+                  ? progress || 'Loading candidates...'
+                  : `${matches?.length || 0} candidate${matches?.length !== 1 ? 's' : ''} matched`}
               </Text>
             </Group>
+            {isLoading && status === 'running' && (
+              <Progress value={100} size="xs" animated color="indigo" />
+            )}
           </Stack>
 
           {/* Candidates List - Scrollable */}
@@ -120,10 +132,12 @@ export function CandidatePanel({ opportunity, onClose }: CandidatePanelProps) {
                       </Group>
                       <Stack gap="xs" align="center">
                         <Text fw={500} size="sm">
-                          Analyzing candidates...
+                          {progress || 'Analyzing candidates...'}
                         </Text>
                         <Text size="xs" c="dimmed" ta="center" maw={300}>
-                          Our AI is evaluating qualitative fit, experience relevance, and cultural alignment to rank the best matches for this opportunity.
+                          {status === 'pending' 
+                            ? 'Your request is queued and will start shortly.'
+                            : 'Our AI is evaluating qualitative fit, experience relevance, and cultural alignment to rank the best matches for this opportunity.'}
                         </Text>
                       </Stack>
                     </Stack>
@@ -132,7 +146,7 @@ export function CandidatePanel({ opportunity, onClose }: CandidatePanelProps) {
                   <Skeleton height={160} radius="lg" animate />
                   <Skeleton height={160} radius="lg" animate />
                 </>
-              ) : matches.length === 0 ? (
+              ) : !matches || matches.length === 0 ? (
                 <Center py="xl">
                   <Stack align="center" gap="md">
                     <IconUserOff size={40} opacity={0.5} />

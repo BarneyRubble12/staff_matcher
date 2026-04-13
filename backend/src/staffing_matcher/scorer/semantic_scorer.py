@@ -23,15 +23,22 @@ class SemanticScorer:
     Uses prompt templates to evaluate qualitative factors beyond deterministic scoring.
     """
 
-    def __init__(self, llm_client: LLMClient, prompts_dir: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        llm_client: LLMClient,
+        prompts_dir: str | Path | None = None,
+        max_tokens: int = 300,
+    ) -> None:
         """
         Initialize the semantic scorer.
 
         Args:
             llm_client: LLM client for making inference calls
             prompts_dir: Directory containing Jinja2 prompt templates
+            max_tokens: Maximum tokens for LLM response (default: 300)
         """
         self.llm_client = llm_client
+        self.max_tokens = max_tokens
 
         if prompts_dir is None:
             prompts_dir = Path(__file__).parent.parent.parent.parent / "prompts"
@@ -42,14 +49,14 @@ class SemanticScorer:
         logger.info(f"Loaded prompt templates from {prompts_dir}")
 
     @traceable(name="semantic-scorer", tags=["scorer", "llm"])
-    def score(
+    async def score(
         self,
         opportunity: Opportunity,
         consultant: ConsultantProfile,
         deterministic_scores: dict[str, DimensionScore],
     ) -> DimensionScore:
         """
-        Calculate semantic alignment score using LLM.
+        Calculate semantic alignment score using LLM asynchronously.
 
         Args:
             opportunity: The opportunity being matched
@@ -76,10 +83,10 @@ class SemanticScorer:
                 availability_score=deterministic_scores.get("availability"),
             )
 
-            # Call LLM
-            response = self.llm_client.generate(
+            # Call LLM asynchronously
+            response = await self.llm_client.generate(
                 prompt=prompt,
-                max_tokens=500,
+                max_tokens=self.max_tokens,
                 temperature=0.3,
             )
 
@@ -142,14 +149,16 @@ class SemanticScorer:
 
         return result
 
-    def score_batch(
+    async def score_batch(
         self,
         opportunity: Opportunity,
         consultants: list[ConsultantProfile],
         deterministic_scores_map: dict[str, dict[str, DimensionScore]],
     ) -> dict[str, DimensionScore]:
         """
-        Calculate semantic scores for multiple consultants.
+        Calculate semantic scores for multiple consultants sequentially.
+        
+        Note: This will be replaced with parallel scoring in Deliverable 3.
 
         Args:
             opportunity: The opportunity being matched
@@ -163,7 +172,7 @@ class SemanticScorer:
 
         for consultant in consultants:
             deterministic_scores = deterministic_scores_map.get(consultant.id, {})
-            results[consultant.id] = self.score(
+            results[consultant.id] = await self.score(
                 opportunity, consultant, deterministic_scores
             )
 

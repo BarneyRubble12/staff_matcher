@@ -30,6 +30,7 @@ class GraphState(TypedDict):
     # Intermediate results
     available_consultant_ids: list[str]  # After availability filtering
     tool_results: dict[str, dict[str, DimensionScore]]  # consultant_id -> {tool_name: result}
+    pre_filtered_candidates: list[str]  # After pre-filter threshold and hard cap
     semantic_scores: dict[str, DimensionScore]  # consultant_id -> semantic score
 
     # Final results

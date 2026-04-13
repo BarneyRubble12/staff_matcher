@@ -27,7 +27,7 @@ class ConsultantMatcher:
         self.config = config
         self.graph = create_matching_graph()
 
-    def match(
+    async def match(
         self,
         opportunity: Opportunity,
         consultants: list[ConsultantProfile],
@@ -35,7 +35,7 @@ class ConsultantMatcher:
         max_results: int = 10,
     ) -> list[MatchResult]:
         """
-        Match consultants to an opportunity.
+        Match consultants to an opportunity asynchronously.
 
         Args:
             opportunity: The opportunity to match against
@@ -59,6 +59,7 @@ class ConsultantMatcher:
             "config": self.config,
             "available_consultant_ids": [],
             "tool_results": {},
+            "pre_filtered_candidates": [],
             "semantic_scores": {},
             "final_scores": {},
             "match_results": [],
@@ -76,9 +77,9 @@ class ConsultantMatcher:
                 },
                 "tags": ["matching-run", self.config.get("env", "local")],
             }
-            final_state = self.graph.invoke(initial_state, config=config)
+            final_state = await self.graph.ainvoke(initial_state, config=config)
         else:
-            final_state = self.graph.invoke(initial_state)
+            final_state = await self.graph.ainvoke(initial_state)
 
         # Return top N results
         results = final_state["match_results"][:max_results]
