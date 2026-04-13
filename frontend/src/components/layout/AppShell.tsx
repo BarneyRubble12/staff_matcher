@@ -91,6 +91,7 @@ export function AppShell({ children, colorScheme, setColorScheme }: AppShellProp
             StaffMatcher
           </Text>
           <NavLink
+            href="/"
             label="Opportunity Matcher"
             leftSection={<IconBriefcase size={20} />}
             active

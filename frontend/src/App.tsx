@@ -16,6 +16,7 @@ export default function App() {
       <AppShell colorScheme={colorScheme} setColorScheme={setColorScheme}>
         <Routes>
           <Route path="/" element={<OpportunitiesPage />} />
+          <Route path="/opportunities" element={<OpportunitiesPage />} />
           <Route path="/opportunities/:id" element={<OpportunitiesPage />} />
         </Routes>
       </AppShell>

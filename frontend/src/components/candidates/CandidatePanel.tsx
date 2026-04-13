@@ -10,9 +10,11 @@ import {
   Badge,
   Skeleton,
   Center,
+  Loader,
+  Paper,
 } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { IconArrowLeft, IconUserOff } from '@tabler/icons-react'
+import { IconArrowLeft, IconUserOff, IconSparkles } from '@tabler/icons-react'
 import { useCandidateMatch } from '../../hooks/useCandidateMatch'
 import { CandidateCard } from './CandidateCard'
 import type { Opportunity } from '../../types'
@@ -91,11 +93,14 @@ export function CandidatePanel({ opportunity, onClose }: CandidatePanelProps) {
 
             <Divider />
 
-            <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 1 }}>
-              {isLoading
-                ? 'Loading candidates...'
-                : `${matches.length} candidate${matches.length !== 1 ? 's' : ''} matched`}
-            </Text>
+            <Group gap="xs">
+              {isLoading && <Loader size="xs" />}
+              <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: 1 }}>
+                {isLoading
+                  ? 'Loading candidates...'
+                  : `${matches.length} candidate${matches.length !== 1 ? 's' : ''} matched`}
+              </Text>
+            </Group>
           </Stack>
 
           {/* Candidates List - Scrollable */}
@@ -103,9 +108,29 @@ export function CandidatePanel({ opportunity, onClose }: CandidatePanelProps) {
             <Stack gap="sm">
               {isLoading ? (
                 <>
-                  <Skeleton height={160} radius="lg" />
-                  <Skeleton height={160} radius="lg" />
-                  <Skeleton height={160} radius="lg" />
+                  <Paper p="md" radius="lg" withBorder style={{ borderStyle: 'dashed' }}>
+                    <Stack align="center" gap="md" py="xl">
+                      <Group gap="xs">
+                        <IconSparkles 
+                          size={24} 
+                          className="pulse-animation"
+                          style={{ color: 'var(--mantine-color-indigo-5)' }} 
+                        />
+                        <Loader size="sm" />
+                      </Group>
+                      <Stack gap="xs" align="center">
+                        <Text fw={500} size="sm">
+                          Analyzing candidates...
+                        </Text>
+                        <Text size="xs" c="dimmed" ta="center" maw={300}>
+                          Our AI is evaluating qualitative fit, experience relevance, and cultural alignment to rank the best matches for this opportunity.
+                        </Text>
+                      </Stack>
+                    </Stack>
+                  </Paper>
+                  <Skeleton height={160} radius="lg" animate />
+                  <Skeleton height={160} radius="lg" animate />
+                  <Skeleton height={160} radius="lg" animate />
                 </>
               ) : matches.length === 0 ? (
                 <Center py="xl">
